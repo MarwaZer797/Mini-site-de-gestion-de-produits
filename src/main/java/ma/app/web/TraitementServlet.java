@@ -20,12 +20,12 @@ public class TraitementServlet extends HttpServlet {
         resp.setContentType("text/html;charset=UTF-8");
         PrintWriter out = resp.getWriter();
 
-        // Récupération des données du formulaire
+        
         String nom = req.getParameter("nom");
         String email = req.getParameter("email");
 
         try {
-            // Connexion à la base de données via le DataSource JNDI
+            
             Context initContext = new InitialContext();
             Context envContext = (Context) initContext.lookup("java:/comp/env");
             DataSource ds = (DataSource) envContext.lookup("jdbc/mydb");

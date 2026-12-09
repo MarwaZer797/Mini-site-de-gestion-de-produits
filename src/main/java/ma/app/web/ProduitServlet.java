@@ -1,27 +1,25 @@
 package ma.app.web;
 
+import jakarta.inject.Inject;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
-import jakarta.servlet.http.*;
-import ma.app.model.Produit;
-import ma.eniad.app.dao.ContrainteException;
-import ma.eniad.app.dao.ProduitDao;
-
+import jakarta.servlet.http.HttpServlet;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
+import ma.app.model.Produit;
+import ma.eniad.app.dao.ContrainteException;
+import ma.eniad.app.service.BoutiqueService;
 
 @WebServlet("/produits")
 public class ProduitServlet extends HttpServlet {
 
-    private ProduitDao dao;
-
-    @Override
-    public void init() {
-        dao = (ProduitDao) getServletContext().getAttribute("produitDao");
-    }
+    @Inject
+    private BoutiqueService boutiqueService;
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
@@ -30,7 +28,7 @@ public class ProduitServlet extends HttpServlet {
         if (action == null || action.isEmpty()) {
             String motCle = req.getParameter("q");
             String tri = req.getParameter("tri");
-            req.setAttribute("produits", dao.rechercher(motCle, tri));
+            req.setAttribute("produits", boutiqueService.listerProduits(motCle, tri));
             req.setAttribute("q", motCle);
             req.setAttribute("tri", tri);
             req.getRequestDispatcher("/WEB-INF/views/produits/list.jsp").forward(req, resp);
@@ -40,7 +38,7 @@ public class ProduitServlet extends HttpServlet {
         } else if ("edit".equals(action)) {
             try {
                 long id = Long.parseLong(req.getParameter("id"));
-                Optional<Produit> p = dao.trouverParId(id);
+                Optional<Produit> p = boutiqueService.trouverProduit(id);
                 if (p.isEmpty()) {
                     resp.sendError(HttpServletResponse.SC_NOT_FOUND, "Produit introuvable");
                     return;
@@ -63,11 +61,17 @@ public class ProduitServlet extends HttpServlet {
         if ("delete".equals(action)) {
             try {
                 long id = Long.parseLong(req.getParameter("id"));
-                dao.supprimer(id);
+                boutiqueService.supprimerProduit(id);
                 req.getSession().setAttribute("flash", "Produit supprimé avec succès.");
-            } catch (ContrainteException e) {
-                req.getSession().setAttribute("flash", e.getMessage());
-            } catch (NumberFormatException ignored) {
+            } catch (Exception e) {
+                ContrainteException contrainte = extraireCause(e, ContrainteException.class);
+                if (contrainte != null) {
+                    req.getSession().setAttribute("flash", contrainte.getMessage());
+                } else if (e instanceof NumberFormatException) {
+                    req.getSession().setAttribute("flash", "ID de produit invalide.");
+                } else {
+                    throw new ServletException(e);
+                }
             }
             resp.sendRedirect(req.getContextPath() + "/produits");
             return;
@@ -120,12 +124,23 @@ public class ProduitServlet extends HttpServlet {
             req.getRequestDispatcher("/WEB-INF/views/produits/form.jsp").forward(req, resp);
         } else {
             if (id == null) {
-                dao.creer(produit);
+                boutiqueService.creerProduit(produit);
             } else {
-                dao.modifier(produit);
+                boutiqueService.modifierProduit(produit);
             }
             req.getSession().setAttribute("flash", "Produit \"" + nom + "\" enregistré avec succès.");
             resp.sendRedirect(req.getContextPath() + "/produits");
         }
+    }
+
+    private <T extends Throwable> T extraireCause(Throwable t, Class<T> type) {
+        Throwable curr = t;
+        while (curr != null) {
+            if (type.isInstance(curr)) {
+                return type.cast(curr);
+            }
+            curr = curr.getCause();
+        }
+        return null;
     }
 }

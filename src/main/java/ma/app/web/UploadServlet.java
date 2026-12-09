@@ -17,7 +17,7 @@ public class UploadServlet extends HttpServlet {
         Part filePart = req.getPart("file");
         String fileName = filePart.getSubmittedFileName();
         
-        // Sauvegarde dans un dossier temporaire ou le serveur
+       
         String uploadPath = req.getServletContext().getRealPath("") + "uploads";
         java.io.File uploadDir = new java.io.File(uploadPath);
         if (!uploadDir.exists()) uploadDir.mkdir();

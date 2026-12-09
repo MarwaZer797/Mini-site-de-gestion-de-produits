@@ -1,5 +1,8 @@
 package ma.eniad.app.dao;
 
+import jakarta.annotation.PostConstruct;
+import jakarta.annotation.Resource;
+import jakarta.ejb.Stateless;
 import java.math.BigDecimal;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -9,9 +12,55 @@ import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import javax.naming.InitialContext;
+import javax.naming.NamingException;
+import javax.sql.DataSource;
 import ma.app.model.Produit;
 
+@Stateless
 public class ProduitDaoJdbc implements ProduitDao {
+
+    @Resource(lookup = "java:comp/env/jdbc/boutique")
+    private DataSource dataSource;
+
+    @PostConstruct
+    public void init() {
+        if (this.dataSource == null) {
+            this.dataSource = resolveDataSource();
+        }
+    }
+
+    private DataSource resolveDataSource() {
+        String[] candidates = {
+            "java:comp/env/jdbc/boutique",
+            "java:comp/env/mon-app/jdbc/boutique",
+            "openejb:Resource/mon-app/jdbc/boutique",
+            "openejb:Resource/jdbc/boutique",
+            "jdbc/boutique"
+        };
+        try {
+            InitialContext ctx = new InitialContext();
+            for (String name : candidates) {
+                try {
+                    Object obj = ctx.lookup(name);
+                    if (obj instanceof DataSource ds) {
+                        return ds;
+                    }
+                } catch (NamingException ignored) {
+                }
+            }
+        } catch (NamingException e) {
+            throw new IllegalStateException("Erreur InitialContext pour jdbc/boutique", e);
+        }
+        throw new IllegalStateException("DataSource jdbc/boutique introuvable dans JNDI");
+    }
+
+    private Connection getConnection() throws SQLException {
+        if (this.dataSource == null) {
+            this.dataSource = resolveDataSource();
+        }
+        return this.dataSource.getConnection();
+    }
 
     @Override
     public List<Produit> trouverTous() {
@@ -29,7 +78,7 @@ public class ProduitDaoJdbc implements ProduitDao {
                 : "SELECT id, nom, description, prix, stock FROM produit ORDER BY " + orderBy;
 
         List<Produit> liste = new ArrayList<>();
-        try (Connection conn = FabriqueConnexion.getConnection();
+        try (Connection conn = getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
 
             if (avecFiltre) {
@@ -50,7 +99,7 @@ public class ProduitDaoJdbc implements ProduitDao {
     @Override
     public Optional<Produit> trouverParId(long id) {
         String sql = "SELECT id, nom, description, prix, stock FROM produit WHERE id = ?";
-        try (Connection conn = FabriqueConnexion.getConnection();
+        try (Connection conn = getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
 
             ps.setLong(1, id);
@@ -68,7 +117,7 @@ public class ProduitDaoJdbc implements ProduitDao {
     @Override
     public Produit creer(Produit produit) {
         String sql = "INSERT INTO produit (nom, description, prix, stock) VALUES (?, ?, ?, ?)";
-        try (Connection conn = FabriqueConnexion.getConnection();
+        try (Connection conn = getConnection();
              PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
 
             ps.setString(1, produit.getNom());
@@ -91,7 +140,7 @@ public class ProduitDaoJdbc implements ProduitDao {
     @Override
     public void modifier(Produit produit) {
         String sql = "UPDATE produit SET nom = ?, description = ?, prix = ?, stock = ? WHERE id = ?";
-        try (Connection conn = FabriqueConnexion.getConnection();
+        try (Connection conn = getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
 
             ps.setString(1, produit.getNom());
@@ -108,7 +157,7 @@ public class ProduitDaoJdbc implements ProduitDao {
     @Override
     public void supprimer(long id) {
         String sql = "DELETE FROM produit WHERE id = ?";
-        try (Connection conn = FabriqueConnexion.getConnection();
+        try (Connection conn = getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
 
             ps.setLong(1, id);

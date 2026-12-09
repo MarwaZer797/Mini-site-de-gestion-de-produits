@@ -8,15 +8,16 @@
 <body>
     <h1>Catalogue de produits</h1>
 
-    <!-- Message Flash -->
     <c:if test="${not empty sessionScope.flash}">
         <p style="color: green; font-weight: bold;">${sessionScope.flash}</p>
         <c:remove var="flash" scope="session"/>
     </c:if>
 
-    <p><a href="${ctx}/produits?action=new">Ajouter un produit</a></p>
+    <p>
+        <a href="${ctx}/produits?action=new">Ajouter un produit</a> |
+        <a href="${ctx}/panier">Voir le panier</a>
+    </p>
 
-    <!-- Recherche et tri -->
     <form method="get" action="${ctx}/produits">
         <input type="text" name="q" value="${q}" placeholder="Rechercher par nom...">
         <select name="tri">
@@ -62,6 +63,13 @@
                             <input type="hidden" name="produitId" value="${p.id}">
                             <input type="number" name="quantite" min="1" value="1" required style="width:55px;">
                             <button type="submit">Vendre</button>
+                        </form>
+
+                        <form method="post" action="${ctx}/panier" style="display:inline; margin-left:8px;">
+                            <input type="hidden" name="action" value="ajouter">
+                            <input type="hidden" name="produitId" value="${p.id}">
+                            <input type="number" name="quantite" min="1" value="1" required style="width:55px;">
+                            <button type="submit">Au panier</button>
                         </form>
                     </td>
                 </tr>

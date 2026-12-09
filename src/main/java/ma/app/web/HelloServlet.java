@@ -18,7 +18,7 @@ public class HelloServlet extends HttpServlet {
         resp.setContentType("text/html;charset=UTF-8");
         PrintWriter out = resp.getWriter();
 
-        // Récupération des informations demandées pour l'Exercice 1
+       
         String hostName = InetAddress.getLocalHost().getHostName();
         String currentDate = LocalDateTime.now().format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss"));
         String userAgent = req.getHeader("User-Agent");

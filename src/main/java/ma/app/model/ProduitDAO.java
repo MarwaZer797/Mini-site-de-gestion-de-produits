@@ -10,7 +10,7 @@ public class ProduitDAO {
     private final AtomicLong sequence = new AtomicLong(0);
 
     public ProduitDAO() {
-        // Données initiales
+        
         save(new Produit(null, "Laptop", "Dell XPS 13", new BigDecimal("9500.00"), 5));
         save(new Produit(null, "Souris", "Logitech MX Master", new BigDecimal("650.00"), 20));
     }
